@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light dark;
+  --muted: light-dark(#5b5b66, #a5a5b0);
+  --line: light-dark(#c9c9d2, #45454f);
+  font: 15px/1.5 system-ui, sans-serif;
+}
+body { margin: 0; background: light-dark(#fff, #18181b); color: light-dark(#18181b, #f4f4f5); }
+main { max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 17px; margin: 36px 0 12px; }
+p { margin: 0 0 8px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 20px; }
+label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; }
+input, select, textarea, button { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; box-sizing: border-box; min-width: 0; }
+option { background: light-dark(#fff, #18181b); }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.answer { display: grid; grid-template-columns: 3fr 2fr auto; gap: 12px; align-items: end; margin-bottom: 12px; }
+@media (max-width: 560px) { .answer { grid-template-columns: 1fr; } }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+.row label { flex: 1 1 240px; }
+.row span { align-self: center; }
+a { color: light-dark(#1d4ed8, #93b4ff); }
+textarea { resize: vertical; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 16px; margin: 0 0 16px; min-width: 0; }
+legend { padding: 0 6px; font-weight: 600; }
+.wide { grid-column: 1 / -1; }
+.check { display: flex; align-items: center; gap: 8px; align-self: end; padding: 8px 0; }
+fieldset > button { margin-top: 14px; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: #17803d; border-color: #17803d; color: #fff; font-weight: 600; }
+dialog { max-width: 440px; border: 1px solid var(--line); border-radius: 14px; padding: 24px; background: light-dark(#fff, #232328); color: inherit; }
+dialog::backdrop { background: #0008; }
+dialog h2 { margin: 0 0 10px; }
+dialog .row { margin: 18px 0 0; }
+small { color: var(--muted); font-weight: 400; }
+.missed { align-items: center; }
+summary { cursor: pointer; }
+pre { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
