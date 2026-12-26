@@ -53,8 +53,8 @@ Then open any form and click the icon, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+
 
 ## Private by design
 
-No account, no server, no tracking. Your details stay in your browser. AI is optional, uses your own
-[Groq](https://console.groq.com/keys) key, and we tell you what's sent.
+No account, no server, no tracking. Your details are saved in your browser. AI is optional, uses your own
+[Groq](https://console.groq.com/keys) key, and we tell you what's sent. See the full [privacy policy](PRIVACY.md).
 
 | | Sent to Groq | Never sent |
 |---|---|---|

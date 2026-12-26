@@ -2,7 +2,7 @@
   "name": "tapit",
   "version": "0.1.0",
   "private": true,
-  "description": "Fill any form in one tap. Your details stay in your browser.",
+  "description": "Fill forms in one tap with details saved in your browser. AI is optional and uses your own key.",
   "type": "module",
   "scripts": {
     "dev": "wxt",
