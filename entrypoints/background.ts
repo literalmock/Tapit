@@ -1,6 +1,6 @@
 import { askGroq, draftAnswer, MAX_QUESTIONS, signature, type MatchRequest, type MatchResponse, type Question, type Target } from '@/lib/ai';
 import type { DraftRequest, DraftResponse } from '@/lib/draft';
-import { anonymize, createMask, draftFacts, tidyDraft } from '@/lib/draft';
+import { draftFacts } from '@/lib/draft';
 import type { FillResult } from '@/lib/fill';
 import { isEmpty } from '@/lib/profile';
 import { addMatches, loadGroqKey, loadMatches, loadProfile, loadResume, loadSettings, recordMissed, saveAiStatus, saveAnswer, saveSettings } from '@/lib/storage';
@@ -29,7 +29,9 @@ export default defineBackground(() => {
       return true;
     }
     if (message?.type === 'save-answer') {
-      saveAnswer(message.question, message.answer).then(() => recordMissed([], [message.question])).then(sendResponse);
+      saveAnswer(message.question, message.answer)
+        .then(() => recordMissed([], [message.question]))
+        .then(() => sendResponse({}), (error: Error) => sendResponse({ error: `Could not save it (${error.message})` }));
       return true;
     }
     if (message?.type !== 'match') return;
@@ -72,8 +74,8 @@ async function matchQuestions(questions: Question[], onAsk: (count: number) => P
       return none;
     }
 
-    const { answers } = await loadProfile();
-    const saved = answers.filter((a) => a.question.trim() && a.answer.trim()).map((a) => a.question);
+    const profile = await loadProfile();
+    const saved = profile.answers.filter((a) => a.question.trim() && a.answer.trim()).map((a) => a.question);
     const remembered = await loadMatches();
     const recall = (q: Question): Target | undefined => {
       const target = remembered[signature(q)];
@@ -86,7 +88,7 @@ async function matchQuestions(questions: Question[], onAsk: (count: number) => P
     if (toAsk.length > 0) {
       try {
         await onAsk(toAsk.length);
-        const targets = await askGroq(apiKey, toAsk, saved);
+        const targets = await askGroq(apiKey, profile, toAsk, saved);
         targets.forEach((t, i) => t && fresh.set(signature(toAsk[i]!), t));
         if (fresh.size > 0) await addMatches(Object.fromEntries(fresh));
         await saveAiStatus(true, `Working. Matched ${fresh.size} of ${toAsk.length} unrecognised fields to your details.`);
@@ -109,25 +111,10 @@ async function draft(request: DraftRequest): Promise<DraftResponse> {
     else if (!(await loadSettings()).draftConsent) return { needsConsent: true };
 
     const profile = await loadProfile();
-    const facts = draftFacts(profile);
-    if (!facts && !request.note) return { error: 'Save some experience, projects or skills in Options first' };
-    const { question, hint, maxLength, note, current } = request;
-    const mask = createMask(profile);
-    const answer = await draftAnswer(apiKey, {
-      question,
-      hint,
-      maxLength,
-      note: note && mask.hide(note),
-      current: current && mask.hide(current),
-      placeholders: mask.placeholders,
-      facts,
-      job: anonymize(request.job, profile),
-      aboutMe: anonymize(profile.aboutMe, profile),
-    });
-    // Real details go back in first, because they count towards the box's limit.
-    const text = tidyDraft(mask.reveal(answer), maxLength);
+    if (!draftFacts(profile) && !request.note) return { error: 'Save some experience, projects or skills in Options first' };
+    const text = await draftAnswer(apiKey, profile, request);
     if (!text) return { error: 'Nothing you have saved answers this. Add a note to help' };
-    await recordMissed([], [question]);
+    await recordMissed([], [request.question]);
     return { text };
   } catch (error) {
     return { error: (error as Error).message };

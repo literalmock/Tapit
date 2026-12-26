@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { extractResume } from '@/lib/ai';
 import type { Resume } from '@/lib/profile';
-import { findContacts, redact, type Imported } from '@/lib/resume';
-import { loadGroqKey, loadResume, removeResume, saveResume } from '@/lib/storage';
+import { findContacts, type Imported } from '@/lib/resume';
+import { loadGroqKey, loadProfile, loadResume, removeResume, saveResume } from '@/lib/storage';
 
 const MAX_MB = 5; // Extension storage holds 10 MB, and encoding adds a third.
 
@@ -59,8 +59,7 @@ export default function ResumeSection({ initial, onImport }: Props) {
       let note = 'Add a Groq key below to also import internships, projects, skills and achievements.';
       if (apiKey) {
         try {
-          const { text: safeText, restore } = redact(text);
-          const extra = await extractResume(apiKey, safeText, restore);
+          const extra = await extractResume(apiKey, await loadProfile(), text, links);
           found.values = { ...extra.values, ...found.values };
           found.experiences = extra.experiences;
           found.projects = extra.projects;

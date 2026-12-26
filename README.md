@@ -23,8 +23,8 @@ click the icon, and it fills the form. You check it and submit; Tapit never subm
 - **Drafts answers with AI:** a button beside big text boxes writes from your saved experience. Ask for changes
   in your own words, like "add my website"
 - **Learns what it missed:** fields it left blank are listed on the details page, so you answer them once
-- **Fills skills, certifications and achievements**, one per box where the site asks for that. Skills boxes that
-  want Enter after each one work too
+- **Fills skills, certifications and achievements**, one per box where the site asks for that, or with Enter
+  after each one
 - **Imports from your resume:** reads a PDF or DOCX to fill in your details for you
 - **Shows what it did:** green is filled, blue was matched by AI and needs a check, yellow is left for you
 - **Moves with you:** export your details and import them in another browser
@@ -58,9 +58,9 @@ No account, no server, no tracking. Your details stay in your browser. AI is opt
 | | Sent to Groq | Never sent |
 |---|---|---|
 | **No key added** | Nothing | Everything |
-| **Filling a form** | Labels and choices of fields Tapit doesn't recognise, and the wording of your saved questions | Your details, answers, experience, projects and resume |
-| **Drafting an answer** (asks the first time, then only when you click, unless you turn on automatic drafts) | The question, job details on the page, and your saved summary, experience, projects, skills, certifications, achievements, activities, "About me" and any note you type | Your saved address, date of birth and salary. Your name and contact details are removed too, with the [exceptions below](#known-limits) |
-| **Importing from a resume** (asks you each time) | The resume's text, including your name, jobs and projects | Email, phone number and links it finds in the text, which are removed first. Some website addresses can be missed |
+| **Filling a form** | Labels and choices of fields Tapit doesn't recognise, and the wording of your saved questions, with your name and contact details hidden | Your details, answers, experience, projects and resume |
+| **Drafting an answer** (asks the first time, then only when you click, unless you turn on automatic drafts) | The question, job details on the page, and your saved summary, experience, projects, skills, certifications, achievements, activities, "About me" and any note you type | Your saved address, date of birth and salary. Your name, email, phone and links are swapped for placeholders first, with [rare exceptions](#known-limits) |
+| **Importing from a resume** (asks you each time) | The resume's text, including your name, jobs and projects | Email, phone number and links it finds in the text, which are removed first. Unusual website addresses can be missed |
 
 - Requests go straight from your browser to Groq. See [how Groq handles data](https://console.groq.com/docs/your-data).
 - Tapit can only read a page after you click it on that page.
@@ -79,17 +79,12 @@ No account, no server, no tracking. Your details stay in your browser. AI is opt
 
 AI drafts:
 
-- Some personal details can still reach Groq: websites with less common endings (such as `.design`) typed into your
-  saved details, two-letter names, a middle name in a note or a draft you refine, and your name if the form's own
-  question includes it.
-- If a box contains someone else's email or phone number, **Refine** and **Shorter** can replace it with yours.
+- Personal websites with unusual endings can be missed if they aren't saved in your details and don't include your
+  name. Usernames on their own, such as a GitHub handle, aren't hidden.
 - AI can get things wrong, so read every draft before you submit.
 
 Filling forms:
 
-- A country code can be entered twice when a form has a custom country code dropdown.
-- When AI matches a list, such as certifications, only the first item may be filled.
-- Saved answers to questions over 300 characters aren't filled again.
 - Some date pickers only accept clicks on their calendar, so those dates are left for you.
 - Dropdowns built without standard accessibility markup may be missed.
 - If a form shows one work experience section, click the site's own "Add another" button, then click Tapit again.
@@ -98,7 +93,7 @@ Filling forms:
 
 ## Roadmap
 
-- **v1.0:** fix the AI draft and form limits above, and offer a ready-made download
+- **v1.0:** more testing on real forms, and a ready-made download
 - **v1.1:** education details, calendar-only date pickers
 - **Later:** more AI providers, multiple profiles, Firefox, Chrome Web Store
 
@@ -123,6 +118,7 @@ npm run zip      # package a release
 - `lib/entries.ts`: pairs repeated job and project sections with saved ones
 - `lib/resume.ts`, `lib/document.ts`: resume import
 - `lib/draft.ts`, `lib/draft-buttons.ts`: AI drafts, and what they may share
+- `lib/privacy.ts`: hides personal details in everything sent to Groq
 - `lib/ai.ts`: the Groq requests
 - `entrypoints/`: click handler, injected script and details page
 

@@ -21,7 +21,7 @@ import {
   spelledDates,
   wantsResume,
 } from './match';
-import { isListKey, itemsOf, valueFor, type FieldKey, type ListKey, type Profile, type Resume } from './profile';
+import { holdsSeveral, isListKey, itemsOf, splitItems, valueFor, type FieldKey, type ListKey, type Profile, type Resume } from './profile';
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Status = 'filled' | 'ai' | 'review';
@@ -199,7 +199,7 @@ export class Form {
     .filter((el): el is Control => isFillable(el as Control));
   private readonly dropdowns = this.readDropdowns();
   private readonly fields = [...this.readControls(), ...this.readRadios()];
-  private readonly hasCodeField = this.fields.some((f) => f.key === 'phoneCode');
+  private readonly hasCodeField = [...this.fields, ...this.dropdowns].some((f) => f.key === 'phoneCode');
   private readonly statuses = new Map<Field | Dropdown, Status>();
 
   constructor(private readonly profile: Profile) {
@@ -231,8 +231,10 @@ export class Form {
     let peeks = 0;
     for (const dropdown of this.dropdowns) {
       const { el, label, key, required } = dropdown;
-      if (!isUnchosen(el, label)) continue;
       const value = matchAnswer(label, this.profile.answers) ?? (key ? valueFor(this.profile, key) : '');
+      // Phone country pickers usually start on a guess, so those may be changed.
+      const isGuess = key === 'phoneCode' && value && !plainText(el).includes(value);
+      if (!isUnchosen(el, label) && !isGuess) continue;
       if (await this.pick(dropdown, value)) {
         this.setStatus(dropdown, 'filled');
         continue;
@@ -276,7 +278,13 @@ export class Form {
         ...dropdowns.map((d) => question(d.label, 'dropdown', d.options)),
       ],
       apply: async (targets) => {
-        for (const [i, field] of [...fields, ...dropdowns].entries()) {
+        const all = [...fields, ...dropdowns];
+        // Set first, because filling a list depends on which other boxes belong to it.
+        all.forEach((field, i) => {
+          const target = targets[i];
+          if (target && 'key' in target && valueFor(this.profile, target.key)) field.key = target.key;
+        });
+        for (const [i, field] of all.entries()) {
           const target = targets[i];
           // The user may have answered this while the AI was thinking.
           const open = 'options' in field ? isUnchosen(field.el, field.label) : this.isOpen(field);
@@ -287,7 +295,10 @@ export class Form {
             : (this.profile.answers.find((a) => 'question' in target && a.question === target.question)?.answer.trim() ?? '');
           const filled = 'options' in field ? await this.pick(field, value) : await this.fill(field, key, value);
           if (filled) this.setStatus(field, 'ai');
-          else if (key) this.setStatus(field, 'review');
+          else {
+            field.key = null;
+            if (key) this.setStatus(field, 'review');
+          }
         }
       },
     };
@@ -309,7 +320,7 @@ export class Form {
       .slice(0, 8)
       .map((f) => ({
         el: f.el as HTMLTextAreaElement,
-        question: f.label.slice(0, 500),
+        question: f.label,
         write: (text) => {
           setValue(f.el, text);
           this.setStatus(f, 'ai');
@@ -358,7 +369,7 @@ export class Form {
       if (isDropdown ? this.isAboutEntry(field) : field.entry || ['checkbox', 'file'].includes(field.el.type)) continue;
       if (!(isDropdown ? isUnchosen(el, label) : this.isOpen(field))) continue;
       result.missed.push({
-        label: label.slice(0, 300),
+        label,
         options: (isDropdown ? field.options : optionTexts(field)).filter((o) => !/^\W*(select|choose|please)?\b\W*$/i.test(o)).slice(0, 60),
         site: location.hostname,
         saved: Boolean(matchAnswer(label, this.profile.answers) ?? (key && valueFor(this.profile, key))),
@@ -397,14 +408,19 @@ export class Form {
     const { el, key } = dropdown;
     // A calendar, not a list of choices.
     if (!value || key === 'birthDate' || el.getAttribute('aria-haspopup') === 'dialog') return false;
-    const several = key === 'languages' || key === 'skills';
-    const values = several ? value.split(/[,\n]/).map((v) => v.trim()).filter(Boolean) : [value];
+    if (key === 'phoneCode') {
+      // Several countries can share a code, and some lists show only country names.
+      for (const one of [value, valueFor(this.profile, 'country')]) if (one && (await choose(el, one)).chosen) return true;
+      return false;
+    }
+    const several = holdsSeveral(key);
+    const values = several ? splitItems(key, value) : [value];
     let all = true;
     for (const [i, one] of values.entries()) {
       const { chosen, options } = await choose(el, one);
       if (options.length > 0) dropdown.options = options;
-      // Skills boxes often accept new words with Enter. If one works, the rest don't need the list.
-      if (!chosen && key === 'skills' && isTextInput(el) && (await addTags(el, [one]))) {
+      // Boxes like these often accept new words with Enter. If one works, the rest don't need the list.
+      if (!chosen && several && isTextInput(el) && (await addTags(el, [one]))) {
         return (await addTags(el, values.slice(i + 1))) && all;
       }
       all &&= chosen;
@@ -530,7 +546,7 @@ export class Form {
 
     if (el instanceof HTMLSelectElement) {
       const texts = [...el.options].map((o) => o.text);
-      const candidates = key === 'phoneCode' ? [valueFor(this.profile, 'country'), value] : [value];
+      const candidates = key === 'phoneCode' ? [value, valueFor(this.profile, 'country')] : [value];
       const index = candidates.map((c) => matchOption(c, texts)).find((i) => i !== -1);
       if (index === undefined) return false;
       if (index !== el.selectedIndex) setValue(el, el.options[index]!.value);
@@ -538,10 +554,10 @@ export class Form {
     }
 
     if (key === 'birthDate' && el.type !== 'date') return this.fillDate(el, value);
-    if (key === 'skills') {
-      const skills = itemsOf(this.profile, 'skills');
-      if (isTextInput(el) && takesTags(el)) return addTags(el, skills);
-      value = skills.join(', ');
+    if (holdsSeveral(key)) {
+      const items = splitItems(key, value);
+      if (isTextInput(el) && takesTags(el)) return addTags(el, items);
+      value = items.join(', ');
     }
     const text = isListKey(key) ? this.listText(field, key) : key ? this.textFor(el, key, value) : value;
     if (!text || (el.maxLength >= 0 && text.length > el.maxLength)) return false;
@@ -553,7 +569,9 @@ export class Form {
   /** Everything in one big box, or one item per box when the site adds boxes one at a time. */
   private listText({ el, label }: Field, key: ListKey): string | undefined {
     const items = itemsOf(this.profile, key);
-    const boxes = this.fields.filter((f) => f.key === key).map((f) => f.el);
+    // Boxes of another kind, such as one for tags, are a separate question.
+    const isAlike = (f: Field) => f.key === key && f.el.tagName === el.tagName && !(isTextInput(f.el) && takesTags(f.el));
+    const boxes = this.fields.filter(isAlike).map((f) => f.el);
     if (el instanceof HTMLTextAreaElement && boxes.length === 1 && !hasAddButton(el, label, this.controls[this.controls.indexOf(el) + 1])) return items.join('\n');
     const used = new Set(boxes.map((box) => box.value.trim()));
     const own = items[boxes.indexOf(el)];
@@ -616,7 +634,7 @@ function takesTags(el: HTMLInputElement): boolean {
   const around = surroundings(el, 4);
   return (
     [el, ...around.slice(0, 3)].some((node) => /\b\w*(tag|chip)s?\b/i.test(node.getAttribute('class') ?? '')) ||
-    around.some((node) => /\b(press|hit|use|with) enter\b|\benter to add\b/i.test(`${el.placeholder} ${plainText(node).slice(0, 500)}`))
+    around.some((node) => /\b(press|hit|use|with) enter\b|\benter to add\b/i.test(`${el.placeholder} ${node.innerText.slice(0, 500)}`))
   );
 }
 

@@ -62,7 +62,7 @@ const RULES: [FieldKey, RegExp][] = [
   ['postalCode', /\b(zip|pin|postal|post) ?code\b|^(zip|postcode|pincode)$/],
   ['location', /\b(current|present|your) location\b|^location$|\bcity (and|state) \b/],
   ['city', /\b(city|town)\b/],
-  ['state', /\b(state|province)\b/],
+  ['state', /\b(state|province)\b(?! (your|the|any|if|why|how|whether|what|briefly|reasons?)\b)/],
   ['country', /\bcountry\b/],
   ['fullAddress', /\b(address|residence)\b/],
   ['website', /\b(website|portfolio|personal (site|url))\b/],
@@ -189,7 +189,7 @@ export function matchOption(value: string, options: string[]): number {
     if (exact !== -1) return exact;
   }
   // Too short to search for safely: "O-" must never find "O Positive".
-  if (wanted.length < 3) return -1;
+  if (wanted.length < 3 && !/^\+\d+$/.test(wanted)) return -1;
   // "India" should find "India (+91)"; give up if several options contain it.
   const partial = texts.flatMap((t, i) => (` ${t} `.includes(` ${wanted} `) ? [i] : []));
   return partial.length === 1 ? partial[0]! : -1;

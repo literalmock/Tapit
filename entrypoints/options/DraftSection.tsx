@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { anonymize, draftFacts } from '@/lib/draft';
+import { draftFacts } from '@/lib/draft';
+import { createMask } from '@/lib/privacy';
 import type { Profile } from '@/lib/profile';
 import { loadSettings, saveSettings, watch } from '@/lib/storage';
 
@@ -13,7 +14,8 @@ export default function DraftSection({ profile, onAboutMe }: Props) {
     return watch('settings', (s) => setAutomatic(s?.autoDraft ?? false));
   }, []);
 
-  const aboutMe = anonymize(profile.aboutMe.trim(), profile);
+  const aboutMe = profile.aboutMe.trim();
+  const shared = [aboutMe && `About me:\n${aboutMe}`, draftFacts(profile)].filter(Boolean).join('\n\n');
   return (
     <section>
       <h2>AI drafts</h2>
@@ -49,7 +51,7 @@ export default function DraftSection({ profile, onAboutMe }: Props) {
       </p>
       <details>
         <summary>Preview what drafts send about you</summary>
-        <pre>{[aboutMe && `About me:\n${aboutMe}`, draftFacts(profile)].filter(Boolean).join('\n\n') || 'Nothing saved yet.'}</pre>
+        <pre>{createMask(profile).hide(shared) || 'Nothing saved yet.'}</pre>
       </details>
     </section>
   );

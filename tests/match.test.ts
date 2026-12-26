@@ -52,6 +52,10 @@ describe('matchOption', () => {
   it('does not confuse male and female', () => expect(matchOption('Male', ['Female', 'Male'])).toBe(1));
   it('uses synonyms', () => expect(matchOption('Female', ['Man', 'Woman'])).toBe(1));
   it('accepts one partial match', () => expect(matchOption('India', ['Nepal (+977)', 'India (+91)'])).toBe(1));
+  it('finds short dialling codes', () => {
+    expect(matchOption('+1', ['India (+91)', 'United States (+1)'])).toBe(1);
+    expect(matchOption('+1', ['Canada (+1)', 'United States (+1)'])).toBe(-1);
+  });
   it('rejects ambiguity', () => expect(matchOption('Guinea', ['Papua New Guinea', 'Equatorial Guinea'])).toBe(-1));
 });
 
@@ -117,4 +121,6 @@ it.each([
   ['Extra Curricular Activities', 'extraCurricular'],
   ['Rate your Python skills', null],
   ['Describe your biggest achievement', null],
+  ['Please state your reason for leaving', null],
+  ['State / Province', 'state'],
 ])('%s -> %s', (label, key) => expect(field(label)).toBe(key));

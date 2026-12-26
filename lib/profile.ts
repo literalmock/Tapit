@@ -81,11 +81,15 @@ export const LIST_KEYS = ['certifications', 'achievements', 'awards', 'coCurricu
 export type ListKey = (typeof LIST_KEYS)[number];
 export const isListKey = (key: FieldKey | null): key is ListKey => LIST_KEYS.includes(key as ListKey);
 
-/** The separate items in a list or in the skills detail. */
-export function itemsOf(profile: Profile, key: ListKey | 'skills'): string[] {
-  const text = profile.values[key] ?? '';
-  return [...new Set(text.split(key === 'skills' ? /[,\n]/ : '\n').map((item) => item.trim()).filter(Boolean))];
+/** Details with several items: lists, plus skills and languages, which are separated by commas. */
+export type SeveralKey = ListKey | 'skills' | 'languages';
+const hasCommas = (key: FieldKey | null) => key === 'skills' || key === 'languages';
+export const holdsSeveral = (key: FieldKey | null): key is SeveralKey => hasCommas(key) || isListKey(key);
+
+export function splitItems(key: SeveralKey, text: string): string[] {
+  return [...new Set(text.split(hasCommas(key) ? /[,\n]/ : '\n').map((item) => item.trim()).filter(Boolean))];
 }
+export const itemsOf = (profile: Profile, key: SeveralKey) => splitItems(key, profile.values[key] ?? '');
 
 export type CustomAnswer = { question: string; answer: string };
 export type Profile = {

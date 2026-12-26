@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import { buildMatchRequest, parseMatches, signature } from '../lib/ai';
-import { FIELD_KEYS } from '../lib/profile';
+import { createMask } from '../lib/privacy';
+import { EMPTY_PROFILE, FIELD_KEYS } from '../lib/profile';
+
+const mask = createMask(EMPTY_PROFILE);
 
 it('only accepts sources it offered', () => {
   const reply = JSON.stringify({
@@ -16,14 +19,14 @@ it('only accepts sources it offered', () => {
 });
 
 it('tells the model about every source it can choose', () => {
-  const { messages } = buildMatchRequest([], []);
+  const { messages } = buildMatchRequest([], [], mask);
   const { sources } = JSON.parse(messages[1]!.content);
   expect(Object.keys(sources).sort()).toEqual([...FIELD_KEYS].sort());
   expect(Object.values(sources)).not.toContain(undefined);
 });
 
 it('offers one source per saved question', () => {
-  const { schema } = buildMatchRequest([], ['a', 'b']).response_format.json_schema;
+  const { schema } = buildMatchRequest([], ['a', 'b'], mask).response_format.json_schema;
   expect(schema).toHaveProperty(
     'properties.matches.items.properties.source.enum',
     expect.arrayContaining(['saved_1', 'none']),

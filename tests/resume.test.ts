@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_EXPERIENCE } from '../lib/entries';
 import { EMPTY_PROFILE } from '../lib/profile';
-import { findContacts, mergeImport, readReply, redact } from '../lib/resume';
+import { findContacts, mergeImport, readReply } from '../lib/resume';
 
 const TEXT = `Asha Rao | asha.rao@example.com | +91 98765-43210 | linkedin.com/in/asharao | github.com/asharao
 Intern, Acme (2021 - 2023) Node.js and socket.io
@@ -24,16 +24,6 @@ describe('findContacts', () => {
     '%s',
     (text, phoneCode, phone) => expect(findContacts(text, [])).toMatchObject(phoneCode ? { phoneCode, phone } : { phone }),
   );
-});
-
-describe('redact', () => {
-  it('removes contact details, keeps technology names and restores links', () => {
-    const { text, restore } = redact(TEXT);
-    for (const secret of ['asha.rao', '98765', 'linkedin.com', 'github.com']) expect(text).not.toContain(secret);
-    expect(text).toContain('Node.js and socket.io');
-    expect(text).toContain('2021 - 2023');
-    expect(restore('[link 3]')).toBe('https://github.com/asharao/tapper');
-  });
 });
 
 const job = { ...EMPTY_EXPERIENCE, title: 'Intern', company: 'Acme', start: '2025-01', end: '2025' };
