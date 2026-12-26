@@ -2,6 +2,7 @@
   <img src="docs/icon.png" alt="" width="112" />
   <h1>Tapit</h1>
   <p><b>Fill any form in one tap.</b></p>
+  <img src="docs/demo.gif" alt="Tapit fills a job application in one click, drafts an answer with AI, then adds a website link when asked" width="800" />
 </div>
 
 Tapit is a Chrome extension for people tired of typing the same details into every job application. Save them once,
